@@ -15,7 +15,8 @@ export function rungSVG(R, o = {}) {
     for (const k in R.cells) { const c = +k.split(',')[1]; if (c < OUT) used = Math.max(used, c + 1); }
     for (const k in R.links) used = Math.max(used, +k.split(',')[1] + 1);
   }
-  const nl = compact ? used : OUT;                       // logic columns drawn
+  // logic columns drawn; a compact editor keeps one free column to build into
+  const nl = !compact ? OUT : interactive ? Math.min(OUT, Math.max(used + 1, 3)) : used;
   const X = c => RAIL + (c === OUT ? nl : c) * CW;
   // in the editor the spare row under the last used one is a slim strip, so it costs little height
   const slim = interactive && L.rows > 0 && shown > L.rows;

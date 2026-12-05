@@ -34,6 +34,8 @@ const DESC = {
   CTU: 'Each OFF → ON of the input adds 1 to CV. Q is ON while CV ≥ PV.',
   CMP: 'Passes power while the comparison is true.',
 };
+// on a phone the editor draws only the columns in use (plus one), so a rung fits the screen
+const narrow = matchMedia('(max-width: 700px)');
 const family = t => (CONTACTS.includes(t) ? 'c' : COILS.includes(t) ? 'o' : t);
 
 export class Editor {
@@ -120,7 +122,7 @@ export class Editor {
     if (this.g) return;                 // keep the picture still under a finger
     const els = this.host.querySelectorAll('.svgw');
     this.program.forEach((R, i) => {
-      const html = rungSVG(R, { flow: flows?.[i], inst, interactive: true, sel: this.sel && this.sel.ri === i ? this.sel : null });
+      const html = rungSVG(R, { flow: flows?.[i], inst, interactive: true, compact: narrow.matches, sel: this.sel && this.sel.ri === i ? this.sel : null });
       if (html !== this.cache[i] && els[i]) { els[i].innerHTML = html; this.cache[i] = html; }
     });
   }

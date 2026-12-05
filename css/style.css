@@ -473,9 +473,6 @@ body.dragging, body.dragging * { cursor: grabbing !important; }
   .doc h1 { font-size: 25px; }
   .doc table { display: block; overflow-x: auto; }
 
-  /* a rung squeezed into a phone is unreadable: keep it legible and let the editor scroll sideways */
-  .rung { max-width: none; }
-  .svgw svg { max-width: none; width: 520px; }
   .ed-scroll { padding: 10px 8px 20px; min-height: 90px; }
   .dock { height: clamp(140px, 30dvh, 240px); }
   .livedot { display: none; }
@@ -492,4 +489,12 @@ body.dragging, body.dragging * { cursor: grabbing !important; }
   .ed-scroll { min-height: 64px; }
   .dock { height: 108px; }
   .actions { padding: 6px 10px; }
+}
+
+/* phone upright: rung number and buttons sit above the rung, so the rung gets the full width */
+@media (max-width: 700px) {
+  .rung { flex-direction: column; gap: 4px; margin-bottom: 14px; }
+  .gut { flex-direction: row; width: auto; padding-top: 0; gap: 8px; }
+  .gbtn { flex-direction: row; gap: 6px; }
+  .addr { margin-left: 0; }
 }
