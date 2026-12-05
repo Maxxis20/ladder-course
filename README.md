@@ -1,5 +1,7 @@
 # Rungs
 
+![A lesson in Rungs: theory on the left, the ladder editor and the simulated water tank on the right](docs/screenshot.jpg)
+
 A beginner course on ladder logic (PLC ladder diagram) that runs in the browser: short theory, live examples,
 and build tasks graded by a simulated PLC. 25 lessons in 7 chapters, from the first contact and coil to timers,
 counters and three small projects.
