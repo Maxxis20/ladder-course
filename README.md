@@ -19,7 +19,8 @@ progress stays in that app's own storage). When the iPad is online and can reach
 versions by itself.
 
 Safari only allows this from an `https://` address (or localhost), so the first load has to come from an https
-host: any static file host will do, the folder is served as it is.
+host: any static file host will do, the folder is served as it is. A public copy runs at
+<https://maxxis20.github.io/ladder-course/> (`tools/publish.sh` updates it).
 
 ## Layout
 
