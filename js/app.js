@@ -214,9 +214,18 @@ function showHome() {
 const KIND = { in: 'Input', out: 'Output', mem: 'Memory' };
 
 const stacked = matchMedia('(max-width: 979px)');
+// phone: lesson text and workspace are two tabs, one visible at a time
+const showPane = p => {
+  const box = $('.lesson', view);
+  if (!box) return;
+  box.dataset.show = p;
+  for (const b of box.querySelectorAll('.ptabs button')) b.classList.toggle('on', b.dataset.pane === p);
+};
 
 function showLesson(l) {
-  view.innerHTML = `<div class="lesson" style="--split:${S.split}%${S.splitv ? `;--splitv:${S.splitv}%` : ''}">
+  const work = l.type === 'task' ? 'Build' : 'Quiz';
+  view.innerHTML = `<div class="lesson" data-show="left" style="--split:${S.split}%${S.splitv ? `;--splitv:${S.splitv}%` : ''}">
+    <nav class="ptabs"><button data-pane="left" class="on">Lesson</button><button data-pane="right">${work}</button></nav>
     <section class="pane left"><article class="doc"></article></section>
     <div class="splitter" title="Drag to resize"></div>
     <section class="pane right"></section></div>`;
@@ -225,7 +234,10 @@ function showLesson(l) {
   doc.innerHTML = `
     <div class="crumbs"><a href="#/">Course</a> / Chapter ${l.ci + 1}: ${esc(l.ch.title)}<span>Lesson ${l.li + 1} of ${l.ch.lessons.length}</span></div>
     <h1>${esc(l.title)}</h1>${l.body}
-    ${l.type === 'task' ? `<section class="assign"><h3>Your task</h3>${l.task}${ioTable}</section><div class="hints"></div>` : ''}`;
+    ${l.type === 'task' ? `<section class="assign"><h3>Your task</h3>${l.task}${ioTable}</section><div class="hints"></div>` : ''}
+    <button class="btn primary big gobuild">${l.type === 'task' ? 'Build it' : 'Answer the quiz'} →</button>`;
+  $('.ptabs', view).onclick = e => { const b = e.target.closest('[data-pane]'); if (b) showPane(b.dataset.pane); };
+  $('.gobuild', doc).onclick = () => showPane('right');
   mountExamples(doc, l.examples);
   cur = l.type === 'task' ? mountTask(l, right, doc) : mountQuiz(l, right);
 
@@ -423,6 +435,7 @@ function mountTask(l, el, doc) {
       if (hintN < l.hints.length) hintN++;
       const box = $('.hints', doc);
       box.innerHTML = l.hints.slice(0, hintN).map((h, i) => `<div class="hint"><b>Hint ${i + 1}</b>${h}</div>`).join('');
+      showPane('left');     // hints live under the task text
       box.lastElementChild.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       drawActs();
     } else if (a === 'solution') solution();
