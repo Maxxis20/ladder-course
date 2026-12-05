@@ -32,7 +32,7 @@ export function rungSVG(R, o = {}) {
     else if (!L.rows && r === 0) s += ln(x, y, x + CW, y, 'w idle');
     if (interactive) {
       const isSel = sel && sel.r === r && sel.c === c;
-      hits += `<g class="cg"><rect class="hit${isSel ? ' sel' : ''}" x="${x + 2}" y="${r * CH + 5}" width="${CW - 4}" height="${slim && r === L.rows ? 26 : CH - 6}" rx="7" data-r="${r}" data-c="${c}"/>`
+      hits += `<g class="cg"><rect class="hit${isSel ? ' sel' : ''}${cell ? ' full' : ''}" x="${x + 2}" y="${r * CH + 5}" width="${CW - 4}" height="${slim && r === L.rows ? 26 : CH - 6}" rx="7" data-r="${r}" data-c="${c}"/>`
         + (c < OUT && r < shown - 1 ? ln(x + CW, y, x + CW, Y(r + 1), 'ghost') : '') + '</g>';
     }
   }

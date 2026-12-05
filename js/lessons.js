@@ -107,7 +107,7 @@ export const COURSE = [
 <li>Pick the <b>Coil</b> tool (<kbd>2</kbd>) and click anywhere on the rung. Coils always snap to the right-hand end.</li>
 <li>In the <b>Simulator</b> below the editor, hold the button and watch the power flow.</li>
 </ol>
-<p>Empty cells along the rung are wire, so you never have to draw the line yourself.</p>`,
+<p>Empty cells along the rung are wire, so you never have to draw the line yourself. You can also drag a tool straight onto the rung, and drag an element to move it.</p>`,
         examples: { a: { rungs: [rung('SWITCH = LAMP')], caption: 'Click SWITCH to toggle it.' } },
         task: `<p>Wire up a doorbell: while the button is pressed, the chime sounds.</p>`,
         vars: [I('DOORBELL', 'Button at the front door'), Q('CHIME', 'The bell inside', 'buzzer', 'yellow')],

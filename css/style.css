@@ -433,3 +433,12 @@ button, a, .lad, .toolbar, .tabs, .splitter { touch-action: manipulation; -webki
   input, select { font-size: 16px !important; }   /* below 16px iOS zooms the page on focus */
 }
 @media (hover: none) and (min-width: 980px) { .splitter { border-inline-width: 5px; } .lesson { grid-template-columns: var(--split, 42%) 13px 1fr; } }
+
+/* ---------- drag and drop ---------- */
+.tool[data-tool] { touch-action: pan-x; }            /* sideways scrolls the bar, downwards drags the tool out */
+.lad .hit.full { touch-action: none; cursor: grab; }
+.outw, .memw { touch-action: pan-y; }
+body.dragging, body.dragging * { cursor: grabbing !important; }
+.dragghost { position: fixed; z-index: 90; pointer-events: none; transform: translate(-50%, -125%); display: flex; flex-direction: column; align-items: center; gap: 1px;
+  padding: 7px 12px 5px; border-radius: 11px; background: var(--panel3); border: 1px solid var(--green); color: var(--green); font: 600 11px var(--mono); box-shadow: 0 12px 30px rgba(0, 0, 0, .55); }
+.dropmark { position: fixed; z-index: 89; pointer-events: none; border: 2px dashed var(--green); border-radius: 8px; background: rgba(61, 220, 132, .12); }

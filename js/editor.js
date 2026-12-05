@@ -1,4 +1,5 @@
-// Click-to-place ladder editor: toolbar, rung list, variable picker, undo.
+// Ladder editor: toolbar, rung list, variable picker, undo.
+// Tap a tool then a cell, or drag a tool onto a cell. Drag an element to move it.
 import { OUT, MAXROWS, CONTACTS, COILS, TIMERS, NAMES, key, emptyRung, layout, parsePT, fmtTime } from './engine.js';
 import { rungSVG, toolIcon, esc } from './render.js';
 
@@ -48,14 +49,25 @@ export class Editor {
     this.onDown = e => this.down(e);
     this.onKey = e => this.keydown(e);
     this.onDocDown = e => { if (this.pop && !this.pop.contains(e.target)) this.closePop(); };
+    this.onClick = e => { const a = e.target.closest('[data-act]'); if (a) this.rungAct(a.dataset.act, +a.closest('.rung')?.dataset.i); };
+    this.onBarDown = e => this.barDown(e);
+    // a finger on an element drags it; without this the page would scroll instead
+    this.onTouch = e => { if (e.target.closest?.('.hit.full')) e.preventDefault(); };
     host.addEventListener('pointerdown', this.onDown);
+    host.addEventListener('click', this.onClick);
+    host.addEventListener('touchstart', this.onTouch, { passive: false });
+    bar.addEventListener('pointerdown', this.onBarDown);
     document.addEventListener('keydown', this.onKey);
     document.addEventListener('pointerdown', this.onDocDown, true);
   }
 
   destroy() {
     this.closePop();
+    this.g?.stop();
     this.host.removeEventListener('pointerdown', this.onDown);
+    this.host.removeEventListener('click', this.onClick);
+    this.host.removeEventListener('touchstart', this.onTouch);
+    this.bar.removeEventListener('pointerdown', this.onBarDown);
     document.removeEventListener('keydown', this.onKey);
     document.removeEventListener('pointerdown', this.onDocDown, true);
   }
@@ -105,6 +117,7 @@ export class Editor {
 
   paint(flows, inst) {
     this.flows = flows; this.inst = inst;
+    if (this.g) return;                 // keep the picture still under a finger
     const els = this.host.querySelectorAll('.svgw');
     this.program.forEach((R, i) => {
       const html = rungSVG(R, { flow: flows?.[i], inst, interactive: true, sel: this.sel && this.sel.ri === i ? this.sel : null });
@@ -140,13 +153,94 @@ export class Editor {
     if (t) { this.closePop(); this.setTool(t); }
   }
 
+  // A press on a cell: a tap places or edits, a drag (on an element) moves it.
   down(e) {
-    const act = e.target.closest('[data-act]');
-    if (act) return this.rungAct(act.dataset.act, +act.closest('.rung')?.dataset.i);
-    const hit = e.target.closest('.hit');
-    if (!hit) return;
-    e.preventDefault();
-    this.place(+hit.closest('.rung').dataset.i, +hit.dataset.r, +hit.dataset.c);
+    let hit = e.target.closest('.hit');
+    // closing the picker redraws the rung, which replaces the element that was pressed
+    if (hit && !hit.isConnected) hit = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.hit');
+    if (!hit || !this.host.contains(hit) || e.button > 0 || this.g) return;
+    if (e.pointerType === 'mouse') e.preventDefault();
+    const at = { ri: +hit.closest('.rung').dataset.i, r: +hit.dataset.r, c: +hit.dataset.c };
+    const cell = this.program[at.ri].cells[key(at.r, at.c)];
+    try { this.host.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
+    this.gesture(e, {
+      t: cell?.t, label: cell ? cell.v || cell.a || '' : '', canDrag: !!cell,
+      tap: () => this.place(at.ri, at.r, at.c),
+      drop: to => this.move(at, to),
+    });
+  }
+
+  // A press on a tool: a tap selects it (the click handler), a drag carries it onto a cell.
+  barDown(e) {
+    const b = e.target.closest('[data-tool]');
+    if (!b || e.button > 0 || this.g) return;
+    const t = b.dataset.tool;
+    if (t === 'SEL' || t === 'ERASE' || t === 'LINK') return;
+    this.gesture(e, { t, label: TOOLS.find(x => x.id === t).label, canDrag: true, drop: to => this.place(to.ri, to.r, to.c, t) });
+  }
+
+  gesture(e, g) {
+    const far = ev => Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) > 8;
+    let ghost = null, mark = null;
+    const show = ev => {
+      ghost.style.left = ev.clientX + 'px'; ghost.style.top = ev.clientY + 'px';
+      const to = this.cellAt(ev.clientX, ev.clientY, g.t);
+      mark.hidden = !to;
+      if (to) { const b = to.el.getBoundingClientRect(); Object.assign(mark.style, { left: b.left + 'px', top: b.top + 'px', width: b.width + 'px', height: b.height + 'px' }); }
+    };
+    const move = ev => {
+      if (ev.pointerId !== e.pointerId) return;
+      if (!ghost) {
+        if (!g.canDrag || !far(ev)) return;
+        this.closePop();
+        ghost = document.createElement('div'); ghost.className = 'dragghost';
+        ghost.innerHTML = toolIcon(g.t) + (g.label ? `<span>${esc(g.label)}</span>` : '');
+        mark = document.createElement('div'); mark.className = 'dropmark';
+        document.body.append(mark, ghost);
+        document.body.classList.add('dragging');
+      }
+      ev.preventDefault();
+      show(ev);
+    };
+    const stop = () => {
+      removeEventListener('pointermove', move); removeEventListener('pointerup', end); removeEventListener('pointercancel', end);
+      ghost?.remove(); mark?.remove();
+      document.body.classList.remove('dragging');
+      this.g = null;
+    };
+    const end = ev => {
+      if (ev.pointerId !== e.pointerId) return;
+      const dragged = !!ghost;
+      stop();
+      if (ev.type === 'pointercancel') return this.paint(this.flows, this.inst);   // the browser took over (scrolling)
+      if (dragged) { const to = this.cellAt(ev.clientX, ev.clientY, g.t); if (to) g.drop(to); }
+      else if (g.tap && !far(ev)) g.tap();
+      this.paint(this.flows, this.inst);
+    };
+    g.stop = stop;
+    this.g = g;
+    addEventListener('pointermove', move, { passive: false }); addEventListener('pointerup', end); addEventListener('pointercancel', end);
+  }
+
+  // the cell under a point; a coil always lands in the output column of that row
+  cellAt(x, y, t) {
+    let el = document.elementFromPoint(x, y)?.closest?.('.hit');
+    if (!el || !this.host.contains(el)) return null;
+    if (COILS.includes(t)) el = el.closest('svg').querySelector(`.hit[data-r="${el.dataset.r}"][data-c="${OUT}"]`) || el;
+    return { ri: +el.closest('.rung').dataset.i, r: +el.dataset.r, c: +el.dataset.c, el };
+  }
+
+  // move an element to another cell (any rung); an element already there swaps places
+  move(a, b) {
+    const A = this.program[a.ri], B = this.program[b.ri], ka = key(a.r, a.c), kb = key(b.r, b.c);
+    const cell = A.cells[ka];
+    if (!cell || (a.ri === b.ri && ka === kb)) return;
+    if (!COILS.includes(cell.t) && b.c === OUT) return this.o.toast('The last column is for coils. Put contacts and blocks to the left of it.');
+    this.snap();
+    const other = B.cells[kb];
+    B.cells[kb] = cell;
+    if (other) A.cells[ka] = other; else delete A.cells[ka];
+    this.changed();
   }
 
   rungAct(act, i) {
@@ -160,8 +254,8 @@ export class Editor {
     this.changed(true);
   }
 
-  place(ri, r, c) {
-    const R = this.program[ri], t = this.tool;
+  place(ri, r, c, t = this.tool) {
+    const R = this.program[ri];
     let k = key(r, c);
     if (t === 'SEL') { if (R.cells[k]) this.openPop(ri, r, c); return; }
     if (t === 'ERASE') {
