@@ -224,7 +224,7 @@ svg.timing { display: block; width: 100%; max-width: 520px; margin: 10px 0 14px;
 
 .ed-scroll { flex: 1; min-height: 120px; overflow: auto; padding: 14px 14px 30px; background:
   radial-gradient(circle at 1px 1px, rgba(255, 255, 255, .035) 1px, transparent 0) 0 0 / 22px 22px, var(--bg); }
-.rung { display: flex; gap: 8px; margin-bottom: 10px; width: max-content; }
+.rung { display: flex; gap: 8px; margin-bottom: 10px; max-width: 100%; }
 .gut { flex: none; width: 30px; display: flex; flex-direction: column; align-items: center; padding-top: 34px; gap: 6px; }
 .gut > b { font: 700 12px var(--mono); color: var(--dim); width: 24px; height: 24px; display: grid; place-items: center; border-radius: 7px; background: var(--panel2); }
 .gbtn { display: flex; flex-direction: column; gap: 2px; opacity: 0; transition: .12s; }
@@ -232,7 +232,7 @@ svg.timing { display: block; width: 100%; max-width: 520px; margin: 10px 0 14px;
 .gbtn button { width: 22px; height: 18px; font-size: 9px; border-radius: 5px; border: 1px solid var(--line); background: var(--panel); color: var(--muted); padding: 0; }
 .gbtn button:hover:not(:disabled) { color: var(--text); border-color: var(--line2); }
 .gbtn button:disabled { opacity: .3; cursor: default; }
-.svgw { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 2px 4px; }
+.svgw { flex: 0 1 auto; min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 2px 4px; }
 .rung:hover .svgw { border-color: var(--line2); }
 .addr { margin-left: 38px; height: 34px; padding: 0 16px; border-radius: 9px; border: 1px dashed var(--line2); background: none; color: var(--muted); font-weight: 600; font-size: 13px; }
 .addr:hover { color: var(--green); border-color: var(--green); background: rgba(61, 220, 132, .06); }
@@ -278,8 +278,8 @@ svg.timing { display: block; width: 100%; max-width: 520px; margin: 10px 0 14px;
 .restart:hover { color: var(--text); border-color: var(--line2); }
 .tabp { flex: 1; min-height: 0; overflow: auto; padding: 12px 14px; }
 
-.io { display: flex; gap: 22px; align-items: flex-start; }
-.io-c { flex: 1; min-width: 0; }
+.io { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: flex-start; }
+.io-c { flex: 1 1 160px; min-width: 160px; }
 .io-c.scene { flex: none; }
 .io h4 { margin: 0 0 8px; font-size: 10.5px; letter-spacing: .09em; text-transform: uppercase; color: var(--dim); }
 .io h4 small { text-transform: none; letter-spacing: 0; font-weight: 500; margin-left: 6px; }
@@ -401,10 +401,15 @@ button.inw:hover { border-color: var(--blue); }
 
 /* ---------- tablet / installed app ---------- */
 html { -webkit-text-size-adjust: 100%; }
-body { height: 100dvh; padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+body { position: fixed; inset: 0; height: auto; padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+.svgw svg { display: block; max-width: 100%; height: auto; }   /* a rung shrinks to fit its pane instead of being cut off */
+.ex svg.lad, .solr svg { max-width: 100%; height: auto; }
 #top { height: calc(var(--top) + env(safe-area-inset-top)); padding-top: env(safe-area-inset-top); }
 button, a, .lad, .toolbar, .tabs, .splitter { touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .splitter { touch-action: none; }
+
+/* small landscape tablet: give the workspace more room */
+@media (min-width: 980px) and (max-width: 1150px) { .lesson { grid-template-columns: min(var(--split, 42%), 36%) 13px 1fr !important; } }
 
 /* narrow (tablet held upright): theory on top, workspace below */
 @media (max-width: 979px) {
@@ -422,6 +427,7 @@ button, a, .lad, .toolbar, .tabs, .splitter { touch-action: manipulation; -webki
   .gbtn button { width: 30px; height: 26px; font-size: 11px; }
   .gut { width: 34px; padding-top: 30px; }
   .tool kbd, .btn kbd { display: none; }
+  .tool { flex: 0 0 auto; min-width: 54px; }
   .lad .hit:hover { fill: transparent; stroke: transparent; }
   .splitter:hover { background: var(--line); }
   input, select { font-size: 16px !important; }   /* below 16px iOS zooms the page on focus */
